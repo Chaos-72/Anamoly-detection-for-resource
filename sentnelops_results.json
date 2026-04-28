@@ -1,0 +1,108 @@
+[
+  {
+    "resource_id": "i-healthy-01",
+    "is_anomalous": false,
+    "anomaly_type": "healthy",
+    "severity": "none",
+    "confidence": 1.0,
+    "reason": "All metrics are within acceptable ranges.",
+    "action": "No action required. Continue monitoring on the standard schedule.",
+    "path_taken": "fast_path",
+    "secondary_anomalies": []
+  },
+  {
+    "resource_id": "i-over-01",
+    "is_anomalous": true,
+    "anomaly_type": "over_provisioned",
+    "severity": "medium",
+    "confidence": 0.83,
+    "reason": "The instance shows very low utilization (CPU avg 2%, memory 15%, network 3%), indicating it is over-provisioned for its workload. Continuing to run an oversized instance wastes money and provides no operational benefit.",
+    "action": "Downsize the EC2 instance to a smaller appropriate type (e.g., change from its current type to t3.micro) using the AWS EC2 ModifyInstanceAttribute API or the AWS Console.",
+    "path_taken": "llm_path",
+    "secondary_anomalies": []
+  },
+  {
+    "resource_id": "i-under-01",
+    "is_anomalous": true,
+    "anomaly_type": "memory_pressure",
+    "severity": "high",
+    "confidence": 0.69,
+    "reason": "The instance\u2019s average memory utilization is 88%, exceeding the 85% threshold, while CPU is also high at 92%. This indicates the host is genuinely overwhelmed, not just warm cache, and sustained saturation can trigger out\u2011of\u2011memory (OOM) kills, causing application downtime.",
+    "action": "Log into the instance and run `ps -eo pid,ppid,cmd,%mem,%cpu --sort=-%mem | head` to identify the top memory\u2011consuming processes, then restart or tune the offending service (or plan an instance resize to a larger memory\u2011optimized type).",
+    "path_taken": "llm_path",
+    "secondary_anomalies": [
+      "under_provisioned"
+    ]
+  },
+  {
+    "resource_id": "i-spike-01",
+    "is_anomalous": true,
+    "anomaly_type": "cpu_spike_risk",
+    "severity": "high",
+    "confidence": 0.84,
+    "reason": "The instance's CPU P95 is at 96% while the average is only 30%, indicating brief but intense bursts that can cause throttling, increased latency, and potential request timeouts for users. Such unpredictable load makes capacity planning difficult and may lead to performance degradation during peak spikes.",
+    "action": "First, examine the application or processes driving the CPU bursts (e.g., via CloudWatch Logs or profiling tools) and then consider implementing EC2 Auto Scaling with a target tracking policy on CPU utilization or resizing the instance to a larger, more stable type.",
+    "path_taken": "llm_path",
+    "secondary_anomalies": []
+  },
+  {
+    "resource_id": "i-mem-01",
+    "is_anomalous": true,
+    "anomaly_type": "under_provisioned",
+    "severity": "high",
+    "confidence": 0.86,
+    "reason": "The EC2 instance i-mem-01 is using 97% of its memory, well above the 85% threshold, indicating it is operating near capacity and risks out-of-memory errors, performance degradation, or application crashes.",
+    "action": "Resize the instance to a larger memory\u2011optimized type (e.g., change from current type to t3.large or an r5 instance) using the AWS CLI command: aws ec2 modify-instance-attribute --instance-id i-mem-01 --instance-type \"t3.large\".",
+    "path_taken": "llm_path",
+    "secondary_anomalies": [
+      "memory_pressure"
+    ]
+  },
+  {
+    "resource_id": "i-exposed-01",
+    "is_anomalous": true,
+    "anomaly_type": "exposed_with_identity",
+    "severity": "critical",
+    "confidence": 0.83,
+    "reason": "The EC2 instance i-exposed-01 is internet-facing and has an IAM role attached, while showing elevated network (75%) and CPU (55%) utilization. This indicates the instance is actively processing workloads and could be compromised, allowing an attacker to pivot internally or escalate privileges using the attached identity.",
+    "action": "Detach the IAM instance profile/role from the instance (e.g., via AWS CLI: aws ec2 disassociate-iam-instance-profile --instance-id i-exposed-01 --association-id <assoc-id>) to remove the privilege escalation path, then reassess its network exposure.",
+    "path_taken": "llm_path",
+    "secondary_anomalies": [
+      "high_network_exposure"
+    ]
+  },
+  {
+    "resource_id": "i-idle-01",
+    "is_anomalous": true,
+    "anomaly_type": "idle_but_exposed",
+    "severity": "high",
+    "confidence": 0.9,
+    "reason": "The EC2 instance i-idle-01 is internet\u2011facing but shows consistently low CPU, memory and network usage, indicating it is essentially idle. An idle, publicly reachable host poses a security risk (could be exploited as a backdoor) and unnecessarily incurs costs.",
+    "action": "First, stop the instance (aws ec2 stop-instances --instance-ids i-idle-01) to eliminate exposure, then verify whether any workloads depend on it before deciding to terminate or keep it stopped.",
+    "path_taken": "llm_path",
+    "secondary_anomalies": [
+      "over_provisioned",
+      "exposed_no_identity"
+    ]
+  },
+  {
+    "resource_id": "i-mismatch-01",
+    "is_anomalous": true,
+    "anomaly_type": "under_provisioned",
+    "severity": "high",
+    "confidence": 0.67,
+    "reason": "The instance's memory utilization is consistently at 92%, exceeding the 85% threshold, indicating the workload is nearing memory capacity and risks out-of-memory errors or performance degradation.",
+    "action": "Stop the instance and resize it to a larger memory-optimized EC2 instance type (e.g., from current type to t3.large or m5.large) using the AWS EC2 console or AWS CLI 'modify-instance-attribute' command, then start the instance.",
+    "path_taken": "llm_path",
+    "secondary_anomalies": [
+      "unbalanced_utilization",
+      "memory_pressure",
+      "cpu_memory_mismatch"
+    ]
+  },
+  {
+    "resource_id": "i-bad-01",
+    "error": "Validation failed - missing fields: ['cpu_avg']",
+    "is_anomalous": null
+  }
+]
